@@ -1,14 +1,1199 @@
 <!DOCTYPE html>
 <html lang="bn">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Family ERP — Shahin পরিবার</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet">
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Family ERP — Shahin পরিবার</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Noto Sans Bengali','Segoe UI',sans-serif; background:#F0F4FF; }
+    ::-webkit-scrollbar { width:6px; } 
+    ::-webkit-scrollbar-track { background:#F1F5F9; }
+    ::-webkit-scrollbar-thumb { background:#CBD5E1; border-radius:3px; }
+    input, select, button { font-family:inherit; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+const { useState, useEffect, useCallback } = React;
+
+
+// ─── MOCK DATA ────────────────────────────────────────────────────────────────
+const USERS = [
+  { id: 1, name: "Shariful Islam Shahin", email: "shahin502890@gmail.com", role: "Super Admin", relation: "পরিবার প্রধান", avatar: "শ" },
+  { id: 2, name: "Tahmina",              email: "mtahmina007@gmail.com",   role: "Admin",       relation: "স্ত্রী",         avatar: "T" },
+  { id: 3, name: "Bablu",               email: "momtazul62@gmail.com",    role: "Member",      relation: "পিতা",           avatar: "B" },
+  { id: 4, name: "Sajeda",              email: "sajeda@gmail.com",        role: "Member",      relation: "মাতা",           avatar: "S" },
+  { id: 5, name: "Sneha",               email: "sneha@gmail.com",         role: "Member",      relation: "বোন",            avatar: "Sn" },
+  { id: 6, name: "Sawfa",               email: "sawfa@gmail.com",         role: "Member",      relation: "মেয়ে ১",         avatar: "Sw" },
+  { id: 7, name: "Sijda",               email: "sijda@gmail.com",         role: "Member",      relation: "মেয়ে ২",         avatar: "Sj" },
+];
+
+const INCOME_CATS  = ["বেতন","কৃষি","জমি লিজ","বাড়ি ভাড়া","ব্যবসা","ফ্রিল্যান্সিং","কমিশন","উপহার","অন্যান্য"];
+const EXPENSE_CATS = ["মুদিখানা","শিক্ষা","চিকিৎসা","বিদ্যুৎ","গ্যাস","ইন্টারনেট","মোবাইল","যাতায়াত","কৃষি","দান","ভ্রমণ","অন্যান্য"];
+const PAYMENT_MODES = ["নগদ","ব্যাংক","bKash","Nagad","Rocket","Upay"];
+const ASSET_TYPES   = ["জমি","বাড়ি","অ্যাপার্টমেন্ট","দোকান","সোনা","গাড়ি","কৃষি যন্ত্রপাতি","গবাদি পশু"];
+const FUND_NAMES    = ["শিক্ষা ফান্ড","হজ্জ ফান্ড","জরুরি ফান্ড","বাড়ি নির্মাণ ফান্ড","চিকিৎসা ফান্ড"];
+const INVEST_TYPES  = ["সঞ্চয়পত্র","DPS","FDR","পেনশন","মিউচুয়াল ফান্ড"];
+const DOC_TYPES     = ["NID","পাসপোর্ট","জন্ম সনদ","জমির দলিল","গাড়ির দলিল","বীমা","বিবাহ সনদ","অন্যান্য"];
+
+function seed() {
+  const today = new Date();
+  const fmt = (d) => d.toISOString().split("T")[0];
+  const m = (mo) => { const d=new Date(today); d.setMonth(d.getMonth()+mo); return fmt(d); };
+
+  return {
+    income: [
+      { id:"IN-0001", date:fmt(today), member:"Shariful Islam Shahin", category:"বেতন",    amount:45000, mode:"ব্যাংক",  note:"মাসিক বেতন" },
+      { id:"IN-0002", date:fmt(today), member:"Shariful Islam Shahin", category:"কৃষি",    amount:15000, mode:"নগদ",    note:"ধানের আয়" },
+      { id:"IN-0003", date:fmt(today), member:"Tahmina",               category:"ব্যবসা",  amount:8000,  mode:"bKash",  note:"দোকানের আয়" },
+    ],
+    expenses: [
+      { id:"EX-0001", date:fmt(today), member:"Shariful Islam Shahin", category:"মুদিখানা", amount:8500,  mode:"নগদ",  note:"সাপ্তাহিক বাজার" },
+      { id:"EX-0002", date:fmt(today), member:"Shariful Islam Shahin", category:"শিক্ষা",   amount:3000,  mode:"ব্যাংক",note:"মেয়ের পড়ার খরচ" },
+      { id:"EX-0003", date:fmt(today), member:"Shariful Islam Shahin", category:"চিকিৎসা",  amount:1200,  mode:"bKash", note:"ওষুধ" },
+      { id:"EX-0004", date:fmt(today), member:"Tahmina",               category:"বিদ্যুৎ",  amount:1800,  mode:"Nagad", note:"মাসিক বিল" },
+    ],
+    assets: [
+      { id:"AS-0001", name:"পারিবারিক বাড়ি", type:"বাড়ি",    owner:"Shariful Islam Shahin", purchaseValue:2000000, currentValue:3500000, date:"2015-01-01", status:"Active", location:"ঢাকা" },
+      { id:"AS-0002", name:"কৃষি জমি ৫ বিঘা", type:"জমি",     owner:"Shariful Islam Shahin", purchaseValue:500000,  currentValue:1200000, date:"2010-06-15", status:"Active", location:"গ্রাম" },
+      { id:"AS-0003", name:"সোনার গহনা",       type:"সোনা",    owner:"স্ত্রী",               purchaseValue:300000,  currentValue:450000,  date:"2018-03-10", status:"Active", location:"ঘরে" },
+    ],
+    liabilities: [
+      { id:"LB-0001", name:"হোম লোন",     type:"Home Loan",     borrower:"Shariful Islam Shahin", lender:"Sonali Bank",      principal:1000000, paid:200000, rate:9, dueDate:m(24),  emi:18000, status:"Active" },
+      { id:"LB-0002", name:"ব্যক্তিগত লোন",type:"Personal Loan",borrower:"স্ত্রী",               lender:"BRAC Bank",        principal:200000,  paid:80000,  rate:12,dueDate:m(6),   emi:12000, status:"Active" },
+    ],
+    investments: [
+      { id:"IV-0001", type:"সঞ্চয়পত্র", owner:"Shariful Islam Shahin", institution:"Sonali Bank",    principal:100000, rate:11.5, start:"2023-01-01", maturity:m(12),  status:"Active", certNo:"SC-001" },
+      { id:"IV-0002", type:"DPS",         owner:"Shariful Islam Shahin", institution:"DBBL",          principal:5000,   rate:7,    start:fmt(today),   maturity:m(60),  status:"Active", certNo:"DPS-001" },
+      { id:"IV-0003", type:"FDR",         owner:"স্ত্রী",               institution:"Islami Bank",   principal:50000,  rate:8.5,  start:"2024-01-01", maturity:m(3),   status:"Active", certNo:"FDR-001" },
+    ],
+    funds: [
+      { id:"FN-0001", name:"শিক্ষা ফান্ড",      target:500000,  current:125000, targetDate:m(36) },
+      { id:"FN-0002", name:"হজ্জ ফান্ড",         target:800000,  current:200000, targetDate:m(48) },
+      { id:"FN-0003", name:"জরুরি ফান্ড",        target:300000,  current:180000, targetDate:m(12) },
+      { id:"FN-0004", name:"বাড়ি নির্মাণ ফান্ড",target:2000000, current:350000, targetDate:m(60) },
+      { id:"FN-0005", name:"চিকিৎসা ফান্ড",      target:200000,  current:80000,  targetDate:m(24) },
+    ],
+    documents: [
+      { id:"DC-0001", name:"NID কার্ড",        type:"NID",      owner:"Shariful Islam Shahin", docNo:"1234567890", expiry:"2030-12-31", status:"🟢 OK" },
+      { id:"DC-0002", name:"পাসপোর্ট",         type:"পাসপোর্ট",owner:"Shariful Islam Shahin", docNo:"AB1234567",  expiry:"2026-08-15", status:"🟡 WARNING" },
+      { id:"DC-0003", name:"স্ত্রীর NID",       type:"NID",      owner:"স্ত্রী",               docNo:"9876543210", expiry:"2032-06-30", status:"🟢 OK" },
+      { id:"DC-0004", name:"গাড়ির কাগজ",       type:"গাড়ির দলিল",owner:"Shariful Islam Shahin",docNo:"DHK-2021",  expiry:m(1),        status:"🟠 URGENT" },
+    ],
+    borrowed: [
+      { id:"BR-0001", from:"বন্ধু রহিম",  member:"Shariful Islam Shahin", amount:50000, borrowDate:"2024-01-01", dueDate:m(2), repaid:20000, status:"Active" },
+    ],
+    lent: [
+      { id:"LT-0001", to:"ভাগ্নে করিম",   member:"Shariful Islam Shahin", amount:30000, lentDate:"2024-03-01",   dueDate:m(-1),received:0, status:"Overdue" },
+    ],
+    auditLog: [
+      { id:"AL-0001", time:"2025-06-12 09:15", user:"Shariful Islam Shahin", action:"ADD",  table:"Income",  record:"IN-0001", note:"নতুন আয় যোগ" },
+      { id:"AL-0002", time:"2025-06-12 10:30", user:"Tahmina",               action:"ADD",  table:"Expenses",record:"EX-0004", note:"বিদ্যুৎ বিল" },
+      { id:"AL-0003", time:"2025-06-12 11:00", user:"Shariful Islam Shahin", action:"EDIT", table:"Funds",   record:"FN-0001", note:"শিক্ষা ফান্ড আপডেট" },
+    ],
+  };
+}
+
+// ─── UTILITIES ────────────────────────────────────────────────────────────────
+const fmt  = (n) => "৳" + Number(n||0).toLocaleString("en-IN");
+const pct  = (a,b)=> b>0 ? Math.min(100,Math.round(a/b*100)) : 0;
+const daysLeft = (d) => { const diff=new Date(d)-new Date(); return Math.ceil(diff/86400000); };
+const today = () => new Date().toISOString().split("T")[0];
+
+// ─── MAIN APP ─────────────────────────────────────────────────────────────────
+function FamilyERP() {
+  const [currentUser, setCurrentUser] = useState(null);
+  const [page, setPage]   = useState("login");
+  const [nav,  setNav]    = useState("dashboard");
+  const [db,   setDb]     = useState(seed());
+  const [modal, setModal] = useState(null);
+  const [toast, setToast] = useState(null);
+  const [sideOpen, setSideOpen] = useState(false);
+
+  const showToast = useCallback((msg, type="success") => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3000);
+  }, []);
+
+  const login = (user) => { setCurrentUser(user); setPage("app"); };
+  const logout = () => { setCurrentUser(null); setPage("login"); setNav("dashboard"); };
+
+  const canEdit   = currentUser && ["Super Admin","Admin"].includes(currentUser.role);
+  const isSuperAdmin = currentUser?.role === "Super Admin";
+
+  const addRecord = (table, record) => {
+    const newRec = { ...record, id: `${table.slice(0,2).toUpperCase()}-${String(Date.now()).slice(-4)}` };
+    setDb(prev => ({ ...prev, [table]: [newRec, ...prev[table]] }));
+    setModal(null);
+    showToast("✅ সফলভাবে যোগ হয়েছে!");
+    // audit
+    setDb(prev => ({ ...prev, auditLog: [{ id:`AL-${Date.now()}`, time: new Date().toLocaleString("bn-BD"), user:currentUser.name, action:"ADD", table, record:newRec.id, note:"নতুন রেকর্ড" }, ...prev.auditLog] }));
+  };
+
+  const deleteRecord = (table, id) => {
+    if (!isSuperAdmin) { showToast("❌ শুধু Super Admin মুছতে পারবেন","error"); return; }
+    setDb(prev => ({ ...prev, [table]: prev[table].filter(r => r.id !== id) }));
+    showToast("🗑️ মুছে ফেলা হয়েছে");
+  };
+
+  // ── DERIVED STATS
+  const totalIncome   = db.income.reduce((s,r)=>s+Number(r.amount),0);
+  const totalExpense  = db.expenses.reduce((s,r)=>s+Number(r.amount),0);
+  const totalAssets   = db.assets.reduce((s,r)=>s+Number(r.currentValue),0);
+  const totalLiab     = db.liabilities.reduce((s,r)=>s+(Number(r.principal)-Number(r.paid)),0);
+  const totalInvest   = db.investments.reduce((s,r)=>s+Number(r.principal),0);
+  const netWorth      = totalAssets - totalLiab;
+  const savings       = totalIncome - totalExpense;
+
+  if (page === "login") return <LoginPage users={USERS} onLogin={login} />;
+
+  const pages = {
+    dashboard:   <Dashboard {...{totalIncome,totalExpense,savings,totalAssets,totalLiab,netWorth,totalInvest,db,currentUser,fmt}} />,
+    income:      <IncomeExpPage data={db.income}    title="আয়"     color="#16A34A" cats={INCOME_CATS}   modes={PAYMENT_MODES} users={USERS} canEdit={canEdit} currentUser={currentUser} onAdd={r=>addRecord("income",r)}    onDelete={id=>deleteRecord("income",id)}    fmt={fmt} showToast={showToast} />,
+    expenses:    <IncomeExpPage data={db.expenses}  title="খরচ"    color="#EA580C" cats={EXPENSE_CATS}  modes={PAYMENT_MODES} users={USERS} canEdit={canEdit} currentUser={currentUser} onAdd={r=>addRecord("expenses",r)}  onDelete={id=>deleteRecord("expenses",id)}  fmt={fmt} showToast={showToast} />,
+    assets:      <AssetsPage    data={db.assets}    canEdit={canEdit} isSuperAdmin={isSuperAdmin} currentUser={currentUser} onAdd={r=>addRecord("assets",r)}   onDelete={id=>deleteRecord("assets",id)}   fmt={fmt} types={ASSET_TYPES} users={USERS} showToast={showToast} />,
+    liabilities: <LiabilitiesPage data={db.liabilities} canEdit={canEdit} currentUser={currentUser} onAdd={r=>addRecord("liabilities",r)} onDelete={id=>deleteRecord("liabilities",id)} fmt={fmt} users={USERS} showToast={showToast} isSuperAdmin={isSuperAdmin} />,
+    investments: <InvestmentsPage data={db.investments} canEdit={canEdit} currentUser={currentUser} onAdd={r=>addRecord("investments",r)} onDelete={id=>deleteRecord("investments",id)} fmt={fmt} types={INVEST_TYPES} users={USERS} showToast={showToast} isSuperAdmin={isSuperAdmin} />,
+    funds:       <FundsPage data={db.funds} canEdit={canEdit} onAdd={r=>addRecord("funds",r)} onDelete={id=>deleteRecord("funds",id)} fmt={fmt} names={FUND_NAMES} showToast={showToast} isSuperAdmin={isSuperAdmin} />,
+    documents:   <DocumentsPage data={db.documents} canEdit={canEdit} onAdd={r=>addRecord("documents",r)} onDelete={id=>deleteRecord("documents",id)} types={DOC_TYPES} users={USERS} showToast={showToast} isSuperAdmin={isSuperAdmin} />,
+    borrow:      <BorrowLendPage borrowed={db.borrowed} lent={db.lent} canEdit={canEdit} onAddBorrow={r=>addRecord("borrowed",r)} onAddLent={r=>addRecord("lent",r)} fmt={fmt} users={USERS} showToast={showToast} />,
+    reports:     <ReportsPage db={db} fmt={fmt} currentUser={currentUser} />,
+    audit:       isSuperAdmin ? <AuditPage data={db.auditLog} /> : <AccessDenied />,
+    users:       isSuperAdmin ? <UsersPage users={USERS} /> : <AccessDenied />,
+  };
+
+  const navItems = [
+    { key:"dashboard",   icon:"⊞",  label:"ড্যাশবোর্ড" },
+    { key:"income",      icon:"↑",   label:"আয়" },
+    { key:"expenses",    icon:"↓",   label:"খরচ" },
+    { key:"assets",      icon:"🏠",  label:"সম্পদ" },
+    { key:"liabilities", icon:"📉",  label:"দেনা" },
+    { key:"investments", icon:"📈",  label:"বিনিয়োগ" },
+    { key:"funds",       icon:"🎯",  label:"ফান্ড" },
+    { key:"borrow",      icon:"⇄",  label:"ধার/পাওনা" },
+    { key:"documents",   icon:"📁",  label:"ডকুমেন্ট" },
+    { key:"reports",     icon:"📊",  label:"রিপোর্ট" },
+    ...(isSuperAdmin ? [
+      { key:"audit", icon:"🔍", label:"অডিট লগ" },
+      { key:"users", icon:"👥", label:"ব্যবহারকারী" },
+    ] : []),
+  ];
+
+  return (
+    <div style={{ display:"flex", flexDirection:"column", height:"100vh", background:"#F0F4FF", fontFamily:"'Noto Sans Bengali', 'Segoe UI', sans-serif", color:"#1E293B" }}>
+      {/* TOP BAR */}
+      <div style={{ background:"linear-gradient(135deg,#1B2A4A,#2563EB)", color:"#fff", padding:"0 16px", height:56, display:"flex", alignItems:"center", justifyContent:"space-between", boxShadow:"0 2px 12px #0004", flexShrink:0, zIndex:100 }}>
+        <div style={{ display:"flex", alignItems:"center", gap:10 }}>
+          <button onClick={()=>setSideOpen(o=>!o)} style={{ background:"none", border:"none", color:"#fff", fontSize:22, cursor:"pointer", padding:"4px 8px" }}>☰</button>
+          <span style={{ fontSize:18, fontWeight:700, letterSpacing:0.5 }}>🏠 Family ERP</span>
+        </div>
+        <div style={{ display:"flex", alignItems:"center", gap:10 }}>
+          <div style={{ background:"rgba(255,255,255,0.2)", borderRadius:20, padding:"4px 12px", fontSize:13 }}>
+            <span style={{ opacity:0.8 }}>{currentUser.relation} · </span>
+            <span style={{ fontWeight:600 }}>{currentUser.role}</span>
+          </div>
+          <div style={{ width:34, height:34, borderRadius:"50%", background:"linear-gradient(135deg,#FFD700,#FF8C00)", display:"flex", alignItems:"center", justifyContent:"center", fontWeight:700, fontSize:13, flexShrink:0 }}>{currentUser.avatar}</div>
+          <button onClick={logout} style={{ background:"rgba(255,255,255,0.15)", border:"1px solid rgba(255,255,255,0.3)", color:"#fff", borderRadius:8, padding:"4px 10px", cursor:"pointer", fontSize:12 }}>লগ আউট</button>
+        </div>
+      </div>
+
+      <div style={{ display:"flex", flex:1, overflow:"hidden" }}>
+        {/* SIDEBAR */}
+        <div style={{ width: sideOpen ? 220 : 0, background:"#1B2A4A", transition:"width 0.25s", overflow:"hidden", flexShrink:0, display:"flex", flexDirection:"column" }}>
+          <div style={{ padding:"16px 0", overflowY:"auto", flex:1 }}>
+            {/* User info */}
+            <div style={{ padding:"0 16px 16px", borderBottom:"1px solid rgba(255,255,255,0.1)", marginBottom:8 }}>
+              <div style={{ fontSize:13, color:"rgba(255,255,255,0.6)", marginBottom:4 }}>স্বাগতম</div>
+              <div style={{ fontWeight:700, color:"#fff", fontSize:14 }}>{currentUser.name}</div>
+            </div>
+            {navItems.map(item => (
+              <button key={item.key} onClick={()=>{ setNav(item.key); setSideOpen(false); }}
+                style={{ width:"100%", background: nav===item.key ? "rgba(37,99,235,0.5)" : "none",
+                  border:"none", borderLeft: nav===item.key ? "3px solid #60A5FA" : "3px solid transparent",
+                  color: nav===item.key ? "#fff" : "rgba(255,255,255,0.7)", padding:"11px 16px",
+                  display:"flex", alignItems:"center", gap:10, cursor:"pointer", fontSize:14,
+                  textAlign:"left", transition:"all 0.15s" }}>
+                <span style={{ fontSize:16 }}>{item.icon}</span>
+                <span style={{ whiteSpace:"nowrap" }}>{item.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* OVERLAY (mobile) */}
+        {sideOpen && <div onClick={()=>setSideOpen(false)} style={{ position:"fixed", inset:0, background:"#0006", zIndex:50 }} />}
+
+        {/* MAIN CONTENT */}
+        <div style={{ flex:1, overflowY:"auto", padding:"20px", minWidth:0 }}>
+          {/* Bottom Nav (mobile-friendly) */}
+          <div style={{ display:"flex", gap:6, overflowX:"auto", marginBottom:16, paddingBottom:4 }}>
+            {navItems.slice(0,7).map(item => (
+              <button key={item.key} onClick={()=>setNav(item.key)}
+                style={{ flexShrink:0, padding:"7px 14px", borderRadius:20, border:"none", cursor:"pointer", fontSize:13, fontWeight:600, transition:"all 0.15s",
+                  background: nav===item.key ? "#2563EB" : "#fff",
+                  color: nav===item.key ? "#fff" : "#475569",
+                  boxShadow: nav===item.key ? "0 2px 8px #2563EB44" : "0 1px 4px #0001" }}>
+                {item.icon} {item.label}
+              </button>
+            ))}
+            <button onClick={()=>setNav("reports")} style={{ flexShrink:0, padding:"7px 14px", borderRadius:20, border:"none", cursor:"pointer", fontSize:13, fontWeight:600, background: nav==="reports"?"#2563EB":"#fff", color: nav==="reports"?"#fff":"#475569", boxShadow:"0 1px 4px #0001" }}>📊 রিপোর্ট</button>
+          </div>
+          {pages[nav]}
+        </div>
+      </div>
+
+      {/* TOAST */}
+      {toast && (
+        <div style={{ position:"fixed", bottom:24, left:"50%", transform:"translateX(-50%)", background: toast.type==="error"?"#DC2626":"#16A34A", color:"#fff", padding:"12px 24px", borderRadius:12, fontSize:14, fontWeight:600, boxShadow:"0 4px 20px #0004", zIndex:999 }}>
+          {toast.msg}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── LOGIN ────────────────────────────────────────────────────────────────────
+function LoginPage({ users, onLogin }) {
+  const [sel, setSel] = useState(null);
+  return (
+    <div style={{ minHeight:"100vh", background:"linear-gradient(135deg,#1B2A4A 0%,#2563EB 60%,#0D9488 100%)", display:"flex", alignItems:"center", justifyContent:"center", padding:20, fontFamily:"'Noto Sans Bengali','Segoe UI',sans-serif" }}>
+      <div style={{ background:"#fff", borderRadius:24, padding:"36px 32px", maxWidth:480, width:"100%", boxShadow:"0 20px 60px #0003" }}>
+        <div style={{ textAlign:"center", marginBottom:28 }}>
+          <div style={{ fontSize:48, marginBottom:8 }}>🏠</div>
+          <h1 style={{ margin:0, fontSize:26, fontWeight:800, color:"#1B2A4A" }}>Family ERP</h1>
+          <p style={{ margin:"6px 0 0", color:"#64748B", fontSize:14 }}>পারিবারিক অর্থব্যবস্থাপনা সিস্টেম</p>
+          <p style={{ margin:"4px 0 0", color:"#94A3B8", fontSize:12 }}>Shahin পরিবার — Dhaka</p>
+        </div>
+        <p style={{ fontWeight:600, color:"#475569", marginBottom:12, fontSize:14 }}>আপনার অ্যাকাউন্ট বেছে নিন:</p>
+        <div style={{ display:"flex", flexDirection:"column", gap:10, marginBottom:20 }}>
+          {users.map(u => (
+            <button key={u.id} onClick={()=>setSel(u)}
+              style={{ display:"flex", alignItems:"center", gap:12, padding:"12px 16px", border: sel?.id===u.id ? "2px solid #2563EB" : "2px solid #E2E8F0", borderRadius:12, background: sel?.id===u.id ? "#EFF6FF" : "#F8FAFC", cursor:"pointer", transition:"all 0.15s", textAlign:"left" }}>
+              <div style={{ width:38, height:38, borderRadius:"50%", background:`hsl(${u.id*47},60%,50%)`, display:"flex", alignItems:"center", justifyContent:"center", color:"#fff", fontWeight:700, fontSize:13, flexShrink:0 }}>{u.avatar}</div>
+              <div>
+                <div style={{ fontWeight:700, color:"#1E293B", fontSize:14 }}>{u.name}</div>
+                <div style={{ fontSize:12, color:"#64748B" }}>{u.relation} · {u.role}</div>
+              </div>
+              {sel?.id===u.id && <span style={{ marginLeft:"auto", color:"#2563EB", fontSize:18 }}>✓</span>}
+            </button>
+          ))}
+        </div>
+        <button onClick={()=>sel&&onLogin(sel)} disabled={!sel}
+          style={{ width:"100%", padding:"14px", background: sel?"linear-gradient(135deg,#2563EB,#0D9488)":"#CBD5E1", border:"none", borderRadius:12, color:"#fff", fontWeight:700, fontSize:16, cursor:sel?"pointer":"not-allowed", transition:"all 0.2s" }}>
+          {sel ? `${sel.name} হিসেবে প্রবেশ করুন` : "একজনকে বেছে নিন"}
+        </button>
+        <p style={{ textAlign:"center", color:"#94A3B8", fontSize:11, marginTop:16, marginBottom:0 }}>⚡ বাস্তব সিস্টেমে Google SSO ব্যবহার করা হবে</p>
+      </div>
+    </div>
+  );
+}
+
+// ─── DASHBOARD ────────────────────────────────────────────────────────────────
+function Dashboard({ totalIncome, totalExpense, savings, totalAssets, totalLiab, netWorth, totalInvest, db, currentUser, fmt }) {
+  const kpis = [
+    { label:"মোট আয়",     value:fmt(totalIncome),  icon:"↑",  bg:"#DCFCE7", col:"#16A34A" },
+    { label:"মোট খরচ",    value:fmt(totalExpense), icon:"↓",  bg:"#FEE2E2", col:"#DC2626" },
+    { label:"নিট সঞ্চয়",  value:fmt(savings),      icon:"≡",  bg:"#DBEAFE", col:"#2563EB" },
+    { label:"নেট ওয়ার্থ", value:fmt(netWorth),     icon:"◈",  bg:"#F3E8FF", col:"#7C3AED" },
+    { label:"মোট সম্পদ",  value:fmt(totalAssets),  icon:"🏠", bg:"#CCFBF1", col:"#0D9488" },
+    { label:"মোট দেনা",   value:fmt(totalLiab),    icon:"📉", bg:"#FEF3C7", col:"#D97706" },
+    { label:"বিনিয়োগ",   value:fmt(totalInvest),  icon:"📈", bg:"#EDE9FE", col:"#7C3AED" },
+    { label:"সদস্য",      value:"৭ জন",            icon:"👨‍👩‍👧‍👦",bg:"#F0FDF4", col:"#16A34A" },
+  ];
+
+  const urgentDocs   = db.documents.filter(d=>["🟠 URGENT","🔴 EXPIRED"].includes(d.status)).length;
+  const overdueLoans = db.liabilities.filter(l=>l.status==="Overdue").length;
+  const maturingSoon = db.investments.filter(i=>{ const d=daysLeft(i.maturity); return d>=0&&d<=30; }).length;
+
+  return (
+    <div>
+      <h2 style={{ margin:"0 0 16px", color:"#1B2A4A", fontSize:22 }}>স্বাগতম, {currentUser.name} 👋</h2>
+
+      {/* Alerts */}
+      {(urgentDocs>0||overdueLoans>0||maturingSoon>0) && (
+        <div style={{ background:"#FEF2F2", border:"1px solid #FECACA", borderRadius:12, padding:"12px 16px", marginBottom:16, display:"flex", flexWrap:"wrap", gap:12 }}>
+          <span style={{ fontWeight:700, color:"#991B1B" }}>⚠️ সতর্কতা:</span>
+          {urgentDocs>0    && <span style={{ background:"#FCA5A5", borderRadius:8, padding:"2px 10px", fontSize:13, color:"#7F1D1D" }}>{urgentDocs}টি ডকুমেন্ট মেয়াদোত্তীর্ণ</span>}
+          {overdueLoans>0  && <span style={{ background:"#FCA5A5", borderRadius:8, padding:"2px 10px", fontSize:13, color:"#7F1D1D" }}>{overdueLoans}টি লোন বকেয়া</span>}
+          {maturingSoon>0  && <span style={{ background:"#FDE68A", borderRadius:8, padding:"2px 10px", fontSize:13, color:"#92400E" }}>{maturingSoon}টি বিনিয়োগ শীঘ্রই পরিপক্ব</span>}
+        </div>
+      )}
+
+      {/* KPI Grid */}
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(160px,1fr))", gap:12, marginBottom:20 }}>
+        {kpis.map((k,i) => (
+          <div key={i} style={{ background:"#fff", borderRadius:16, padding:"16px", boxShadow:"0 1px 6px #0001", borderTop:`3px solid ${k.col}` }}>
+            <div style={{ fontSize:22, marginBottom:6 }}>{k.icon}</div>
+            <div style={{ fontWeight:800, fontSize:18, color:k.col }}>{k.value}</div>
+            <div style={{ fontSize:12, color:"#64748B", marginTop:2 }}>{k.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Two columns */}
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))", gap:16 }}>
+        {/* Recent Income */}
+        <Card title="সাম্প্রতিক আয়" color="#16A34A">
+          {db.income.slice(0,4).map(r=>(
+            <Row key={r.id} label={r.category} sub={r.member} value={fmt(r.amount)} color="#16A34A" />
+          ))}
+        </Card>
+
+        {/* Recent Expenses */}
+        <Card title="সাম্প্রতিক খরচ" color="#EA580C">
+          {db.expenses.slice(0,4).map(r=>(
+            <Row key={r.id} label={r.category} sub={r.member} value={fmt(r.amount)} color="#EA580C" />
+          ))}
+        </Card>
+
+        {/* Funds Progress */}
+        <Card title="পারিবারিক ফান্ড" color="#7C3AED">
+          {db.funds.map(f=>(
+            <div key={f.id} style={{ marginBottom:12 }}>
+              <div style={{ display:"flex", justifyContent:"space-between", fontSize:13, marginBottom:4 }}>
+                <span style={{ fontWeight:600 }}>{f.name}</span>
+                <span style={{ color:"#7C3AED", fontWeight:700 }}>{pct(f.current,f.target)}%</span>
+              </div>
+              <div style={{ background:"#E2E8F0", borderRadius:6, height:8 }}>
+                <div style={{ background:"linear-gradient(90deg,#7C3AED,#A78BFA)", width:`${pct(f.current,f.target)}%`, height:"100%", borderRadius:6, transition:"width 1s" }} />
+              </div>
+              <div style={{ fontSize:11, color:"#94A3B8", marginTop:2 }}>{fmt(f.current)} / {fmt(f.target)}</div>
+            </div>
+          ))}
+        </Card>
+
+        {/* Documents */}
+        <Card title="ডকুমেন্ট স্ট্যাটাস" color="#1B2A4A">
+          {db.documents.map(d=>(
+            <Row key={d.id} label={d.name} sub={d.owner} value={d.status} color={d.status.includes("🔴")?"#DC2626":d.status.includes("🟠")?"#D97706":"#16A34A"} />
+          ))}
+        </Card>
+
+        {/* Investments */}
+        <Card title="বিনিয়োগ সারসংক্ষেপ" color="#D97706">
+          {db.investments.map(i=>{
+            const dl=daysLeft(i.maturity);
+            return <Row key={i.id} label={`${i.type} — ${i.institution}`} sub={i.owner} value={dl<=30?`⚠️ ${dl}দিন বাকি`:fmt(i.principal)} color={dl<=30?"#D97706":"#475569"} />;
+          })}
+        </Card>
+
+        {/* Audit */}
+        <Card title="সাম্প্রতিক কার্যক্রম" color="#475569">
+          {db.auditLog.slice(0,5).map(l=>(
+            <Row key={l.id} label={`${l.action}: ${l.table}`} sub={l.user} value={l.time.slice(-5)} color="#475569" />
+          ))}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+// ─── INCOME / EXPENSE PAGE ────────────────────────────────────────────────────
+function IncomeExpPage({ data, title, color, cats, modes, users, canEdit, currentUser, onAdd, onDelete, fmt, showToast }) {
+  const [showForm, setShowForm] = useState(false);
+  const [filter, setFilter] = useState("all");
+  const [form, setForm] = useState({ date:today(), member:currentUser?.name||"", category:"", amount:"", mode:"নগদ", note:"" });
+
+  const myData = currentUser?.role==="Member" ? data.filter(r=>r.member===currentUser.name) : data;
+  const filtered = filter==="all" ? myData : myData.filter(r=>r.category===filter);
+  const total = filtered.reduce((s,r)=>s+Number(r.amount),0);
+
+  const submit = () => {
+    if (!form.category||!form.amount) { showToast("❌ সব তথ্য পূরণ করুন","error"); return; }
+    onAdd({ ...form, amount:Number(form.amount), member:form.member||currentUser.name });
+    setForm({ date:today(), member:currentUser?.name||"", category:"", amount:"", mode:"নগদ", note:"" });
+    setShowForm(false);
+  };
+
+  return (
+    <div>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:10, marginBottom:16 }}>
+        <div>
+          <h2 style={{ margin:0, color:"#1B2A4A", fontSize:20 }}>{title} ব্যবস্থাপনা</h2>
+          <div style={{ fontSize:13, color:"#64748B", marginTop:2 }}>মোট: <strong style={{ color }}>{fmt(total)}</strong> ({filtered.length}টি রেকর্ড)</div>
+        </div>
+        {canEdit && <button onClick={()=>setShowForm(s=>!s)} style={{ background:color, color:"#fff", border:"none", borderRadius:10, padding:"9px 18px", fontWeight:700, cursor:"pointer", fontSize:14 }}>+ নতুন {title}</button>}
+      </div>
+
+      {/* Category Filter */}
+      <div style={{ display:"flex", gap:6, overflowX:"auto", marginBottom:14, paddingBottom:4 }}>
+        {["all",...cats].map(c=>(
+          <button key={c} onClick={()=>setFilter(c)}
+            style={{ flexShrink:0, padding:"5px 12px", borderRadius:16, border:"none", cursor:"pointer", fontSize:12, background: filter===c?color:"#fff", color:filter===c?"#fff":"#475569", boxShadow:"0 1px 3px #0001", fontWeight:filter===c?700:400 }}>
+            {c==="all"?"সব":c}
+          </button>
+        ))}
+      </div>
+
+      {/* Form */}
+      {showForm && (
+        <div style={{ background:"#fff", borderRadius:16, padding:"20px", marginBottom:16, boxShadow:"0 2px 12px #0001", border:`1px solid ${color}44` }}>
+          <h3 style={{ margin:"0 0 14px", color, fontSize:16 }}>নতুন {title} যোগ করুন</h3>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(180px,1fr))", gap:10 }}>
+            <Field label="তারিখ"><input type="date" value={form.date} onChange={e=>setForm(f=>({...f,date:e.target.value}))} style={inp} /></Field>
+            <Field label="সদস্য">
+              <select value={form.member} onChange={e=>setForm(f=>({...f,member:e.target.value}))} style={inp}>
+                {users.map(u=><option key={u.id}>{u.name}</option>)}
+              </select>
+            </Field>
+            <Field label="ক্যাটাগরি">
+              <select value={form.category} onChange={e=>setForm(f=>({...f,category:e.target.value}))} style={inp}>
+                <option value="">বেছে নিন</option>
+                {cats.map(c=><option key={c}>{c}</option>)}
+              </select>
+            </Field>
+            <Field label="পরিমাণ (৳)"><input type="number" value={form.amount} onChange={e=>setForm(f=>({...f,amount:e.target.value}))} placeholder="0.00" style={inp} /></Field>
+            <Field label="পেমেন্ট মোড">
+              <select value={form.mode} onChange={e=>setForm(f=>({...f,mode:e.target.value}))} style={inp}>
+                {modes.map(m=><option key={m}>{m}</option>)}
+              </select>
+            </Field>
+            <Field label="নোট"><input type="text" value={form.note} onChange={e=>setForm(f=>({...f,note:e.target.value}))} placeholder="ঐচ্ছিক" style={inp} /></Field>
+          </div>
+          <div style={{ display:"flex", gap:8, marginTop:14 }}>
+            <button onClick={submit} style={{ background:color, color:"#fff", border:"none", borderRadius:8, padding:"9px 20px", fontWeight:700, cursor:"pointer" }}>সংরক্ষণ করুন</button>
+            <button onClick={()=>setShowForm(false)} style={{ background:"#F1F5F9", color:"#475569", border:"none", borderRadius:8, padding:"9px 20px", fontWeight:600, cursor:"pointer" }}>বাতিল</button>
+          </div>
+        </div>
+      )}
+
+      {/* Table */}
+      <div style={{ background:"#fff", borderRadius:16, boxShadow:"0 1px 6px #0001", overflow:"hidden" }}>
+        <div style={{ overflowX:"auto" }}>
+          <table style={{ width:"100%", borderCollapse:"collapse", fontSize:13 }}>
+            <thead>
+              <tr style={{ background:"#F8FAFC" }}>
+                {["তারিখ","সদস্য","ক্যাটাগরি","পরিমাণ","মোড","নোট",""].map(h=>(
+                  <th key={h} style={{ padding:"10px 12px", textAlign:"left", fontWeight:700, color:"#475569", borderBottom:"2px solid #E2E8F0", whiteSpace:"nowrap" }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.length===0 ? (
+                <tr><td colSpan={7} style={{ padding:32, textAlign:"center", color:"#94A3B8" }}>কোনো ডেটা নেই</td></tr>
+              ) : filtered.map((r,i)=>(
+                <tr key={r.id} style={{ background:i%2===0?"#fff":"#F8FAFC" }}>
+                  <td style={td}>{r.date}</td>
+                  <td style={td}><span style={{ background:"#EFF6FF", color:"#2563EB", borderRadius:6, padding:"2px 8px", fontSize:12 }}>{r.member}</span></td>
+                  <td style={td}><span style={{ background:color+"22", color, borderRadius:6, padding:"2px 8px", fontSize:12, fontWeight:600 }}>{r.category}</span></td>
+                  <td style={{ ...td, fontWeight:700, color }}>{fmt(r.amount)}</td>
+                  <td style={td}>{r.mode}</td>
+                  <td style={{ ...td, color:"#64748B" }}>{r.note}</td>
+                  <td style={td}>{canEdit && <button onClick={()=>onDelete(r.id)} style={{ background:"#FEE2E2", border:"none", borderRadius:6, padding:"3px 8px", color:"#DC2626", cursor:"pointer", fontSize:12 }}>✕</button>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── ASSETS ───────────────────────────────────────────────────────────────────
+function AssetsPage({ data, canEdit, isSuperAdmin, currentUser, onAdd, onDelete, fmt, types, users, showToast }) {
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ name:"", type:"জমি", owner:currentUser?.name||"", purchaseValue:"", currentValue:"", date:today(), location:"", status:"Active" });
+
+  const totalPurchase = data.reduce((s,r)=>s+Number(r.purchaseValue),0);
+  const totalCurrent  = data.reduce((s,r)=>s+Number(r.currentValue),0);
+  const totalGain     = totalCurrent - totalPurchase;
+
+  const submit = () => {
+    if (!form.name||!form.purchaseValue) { showToast("❌ সব তথ্য পূরণ করুন","error"); return; }
+    onAdd({ ...form, purchaseValue:Number(form.purchaseValue), currentValue:Number(form.currentValue||form.purchaseValue) });
+    setShowForm(false);
+  };
+
+  return (
+    <div>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:10, marginBottom:16 }}>
+        <div>
+          <h2 style={{ margin:0, color:"#1B2A4A", fontSize:20 }}>সম্পদ ব্যবস্থাপনা</h2>
+          <div style={{ fontSize:13, color:"#64748B", marginTop:2 }}>মোট মূল্য: <strong style={{ color:"#0D9488" }}>{fmt(totalCurrent)}</strong> · লাভ: <strong style={{ color:totalGain>=0?"#16A34A":"#DC2626" }}>{fmt(totalGain)}</strong></div>
+        </div>
+        {canEdit && <button onClick={()=>setShowForm(s=>!s)} style={{ background:"#0D9488", color:"#fff", border:"none", borderRadius:10, padding:"9px 18px", fontWeight:700, cursor:"pointer", fontSize:14 }}>+ নতুন সম্পদ</button>}
+      </div>
+
+      {showForm && (
+        <div style={{ background:"#fff", borderRadius:16, padding:"20px", marginBottom:16, boxShadow:"0 2px 12px #0001", border:"1px solid #0D948844" }}>
+          <h3 style={{ margin:"0 0 14px", color:"#0D9488", fontSize:16 }}>নতুন সম্পদ যোগ করুন</h3>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(180px,1fr))", gap:10 }}>
+            <Field label="সম্পদের নাম"><input type="text" value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))} style={inp} /></Field>
+            <Field label="ধরন"><select value={form.type} onChange={e=>setForm(f=>({...f,type:e.target.value}))} style={inp}>{types.map(t=><option key={t}>{t}</option>)}</select></Field>
+            <Field label="মালিক"><select value={form.owner} onChange={e=>setForm(f=>({...f,owner:e.target.value}))} style={inp}>{users.map(u=><option key={u.id}>{u.name}</option>)}</select></Field>
+            <Field label="ক্রয় মূল্য (৳)"><input type="number" value={form.purchaseValue} onChange={e=>setForm(f=>({...f,purchaseValue:e.target.value}))} style={inp} /></Field>
+            <Field label="বর্তমান মূল্য (৳)"><input type="number" value={form.currentValue} onChange={e=>setForm(f=>({...f,currentValue:e.target.value}))} style={inp} /></Field>
+            <Field label="ক্রয়ের তারিখ"><input type="date" value={form.date} onChange={e=>setForm(f=>({...f,date:e.target.value}))} style={inp} /></Field>
+            <Field label="অবস্থান"><input type="text" value={form.location} onChange={e=>setForm(f=>({...f,location:e.target.value}))} style={inp} /></Field>
+          </div>
+          <div style={{ display:"flex", gap:8, marginTop:14 }}>
+            <button onClick={submit} style={{ background:"#0D9488", color:"#fff", border:"none", borderRadius:8, padding:"9px 20px", fontWeight:700, cursor:"pointer" }}>সংরক্ষণ করুন</button>
+            <button onClick={()=>setShowForm(false)} style={{ background:"#F1F5F9", color:"#475569", border:"none", borderRadius:8, padding:"9px 20px", cursor:"pointer" }}>বাতিল</button>
+          </div>
+        </div>
+      )}
+
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))", gap:14 }}>
+        {data.map(a=>{
+          const gain = Number(a.currentValue)-Number(a.purchaseValue);
+          return (
+            <div key={a.id} style={{ background:"#fff", borderRadius:16, padding:"18px", boxShadow:"0 1px 6px #0001", borderTop:"3px solid #0D9488" }}>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:10 }}>
+                <div>
+                  <div style={{ fontWeight:700, fontSize:15, color:"#1E293B" }}>{a.name}</div>
+                  <div style={{ fontSize:12, color:"#64748B", marginTop:2 }}>{a.type} · {a.location}</div>
+                </div>
+                <span style={{ background:"#CCFBF1", color:"#0F766E", borderRadius:8, padding:"2px 10px", fontSize:12, fontWeight:700 }}>{a.type}</span>
+              </div>
+              <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, marginBottom:10 }}>
+                <div style={{ background:"#F8FAFC", borderRadius:8, padding:"8px 10px" }}>
+                  <div style={{ fontSize:11, color:"#94A3B8" }}>ক্রয় মূল্য</div>
+                  <div style={{ fontWeight:700, color:"#475569", fontSize:14 }}>{fmt(a.purchaseValue)}</div>
+                </div>
+                <div style={{ background:"#F0FDF4", borderRadius:8, padding:"8px 10px" }}>
+                  <div style={{ fontSize:11, color:"#94A3B8" }}>বর্তমান মূল্য</div>
+                  <div style={{ fontWeight:700, color:"#0D9488", fontSize:14 }}>{fmt(a.currentValue)}</div>
+                </div>
+              </div>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+                <span style={{ fontSize:13, fontWeight:700, color:gain>=0?"#16A34A":"#DC2626" }}>{gain>=0?"↑":"↓"} {fmt(Math.abs(gain))} ({gain>=0?"+":""}{pct(gain,Number(a.purchaseValue))}%)</span>
+                <div style={{ display:"flex", gap:6, alignItems:"center" }}>
+                  <span style={{ fontSize:11, color:"#94A3B8" }}>{a.owner}</span>
+                  {isSuperAdmin && <button onClick={()=>onDelete(a.id)} style={{ background:"#FEE2E2", border:"none", borderRadius:6, padding:"3px 8px", color:"#DC2626", cursor:"pointer", fontSize:12 }}>✕</button>}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ─── LIABILITIES ──────────────────────────────────────────────────────────────
+function LiabilitiesPage({ data, canEdit, currentUser, onAdd, onDelete, fmt, users, showToast, isSuperAdmin }) {
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ name:"", type:"Personal Loan", borrower:currentUser?.name||"", lender:"", principal:"", paid:0, rate:"", dueDate:"", emi:"", status:"Active" });
+
+  const totalOut = data.reduce((s,r)=>s+(Number(r.principal)-Number(r.paid)),0);
+  const loanTypes = ["Personal Loan","Home Loan","Business Loan","Vehicle Loan","Other"];
+
+  const submit = () => {
+    if (!form.name||!form.principal) { showToast("❌ সব তথ্য পূরণ করুন","error"); return; }
+    onAdd({ ...form, principal:Number(form.principal), paid:Number(form.paid), rate:Number(form.rate), emi:Number(form.emi) });
+    setShowForm(false);
+  };
+
+  return (
+    <div>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:10, marginBottom:16 }}>
+        <div>
+          <h2 style={{ margin:0, color:"#1B2A4A", fontSize:20 }}>দেনা ব্যবস্থাপনা</h2>
+          <div style={{ fontSize:13, color:"#DC2626", marginTop:2 }}>মোট বকেয়া: <strong>{fmt(totalOut)}</strong></div>
+        </div>
+        {canEdit && <button onClick={()=>setShowForm(s=>!s)} style={{ background:"#DC2626", color:"#fff", border:"none", borderRadius:10, padding:"9px 18px", fontWeight:700, cursor:"pointer", fontSize:14 }}>+ নতুন দেনা</button>}
+      </div>
+
+      {showForm && (
+        <div style={{ background:"#fff", borderRadius:16, padding:"20px", marginBottom:16, boxShadow:"0 2px 12px #0001", border:"1px solid #DC262644" }}>
+          <h3 style={{ margin:"0 0 14px", color:"#DC2626", fontSize:16 }}>নতুন দেনা যোগ করুন</h3>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(180px,1fr))", gap:10 }}>
+            <Field label="দেনার নাম"><input type="text" value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))} style={inp} /></Field>
+            <Field label="ধরন"><select value={form.type} onChange={e=>setForm(f=>({...f,type:e.target.value}))} style={inp}>{loanTypes.map(t=><option key={t}>{t}</option>)}</select></Field>
+            <Field label="ঋণগ্রহীতা"><select value={form.borrower} onChange={e=>setForm(f=>({...f,borrower:e.target.value}))} style={inp}>{users.map(u=><option key={u.id}>{u.name}</option>)}</select></Field>
+            <Field label="ঋণদাতা"><input type="text" value={form.lender} onChange={e=>setForm(f=>({...f,lender:e.target.value}))} style={inp} /></Field>
+            <Field label="মূল পরিমাণ (৳)"><input type="number" value={form.principal} onChange={e=>setForm(f=>({...f,principal:e.target.value}))} style={inp} /></Field>
+            <Field label="পরিশোধিত (৳)"><input type="number" value={form.paid} onChange={e=>setForm(f=>({...f,paid:e.target.value}))} style={inp} /></Field>
+            <Field label="সুদের হার (%)"><input type="number" value={form.rate} onChange={e=>setForm(f=>({...f,rate:e.target.value}))} style={inp} /></Field>
+            <Field label="মেয়াদ শেষের তারিখ"><input type="date" value={form.dueDate} onChange={e=>setForm(f=>({...f,dueDate:e.target.value}))} style={inp} /></Field>
+            <Field label="মাসিক কিস্তি (৳)"><input type="number" value={form.emi} onChange={e=>setForm(f=>({...f,emi:e.target.value}))} style={inp} /></Field>
+          </div>
+          <div style={{ display:"flex", gap:8, marginTop:14 }}>
+            <button onClick={submit} style={{ background:"#DC2626", color:"#fff", border:"none", borderRadius:8, padding:"9px 20px", fontWeight:700, cursor:"pointer" }}>সংরক্ষণ করুন</button>
+            <button onClick={()=>setShowForm(false)} style={{ background:"#F1F5F9", color:"#475569", border:"none", borderRadius:8, padding:"9px 20px", cursor:"pointer" }}>বাতিল</button>
+          </div>
+        </div>
+      )}
+
+      <div style={{ background:"#fff", borderRadius:16, boxShadow:"0 1px 6px #0001", overflow:"hidden" }}>
+        <div style={{ overflowX:"auto" }}>
+          <table style={{ width:"100%", borderCollapse:"collapse", fontSize:13 }}>
+            <thead>
+              <tr style={{ background:"#FEF2F2" }}>
+                {["দেনার নাম","ঋণগ্রহীতা","ঋণদাতা","মূল পরিমাণ","পরিশোধিত","বকেয়া","সুদ","কিস্তি","মেয়াদ","স্ট্যাটাস",""].map(h=>(
+                  <th key={h} style={{ padding:"10px 12px", textAlign:"left", fontWeight:700, color:"#991B1B", borderBottom:"2px solid #FECACA", whiteSpace:"nowrap", fontSize:12 }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((r,i)=>{
+                const outstanding=Number(r.principal)-Number(r.paid);
+                return (
+                  <tr key={r.id} style={{ background:i%2===0?"#fff":"#FFF5F5" }}>
+                    <td style={{ ...td, fontWeight:600 }}>{r.name}</td>
+                    <td style={td}>{r.borrower}</td>
+                    <td style={td}>{r.lender}</td>
+                    <td style={{ ...td, fontWeight:700 }}>{fmt(r.principal)}</td>
+                    <td style={{ ...td, color:"#16A34A" }}>{fmt(r.paid)}</td>
+                    <td style={{ ...td, fontWeight:700, color:"#DC2626" }}>{fmt(outstanding)}</td>
+                    <td style={td}>{r.rate}%</td>
+                    <td style={td}>{fmt(r.emi)}</td>
+                    <td style={td}>{r.dueDate}</td>
+                    <td style={td}><Badge text={r.status} color={r.status==="Active"?"#2563EB":r.status==="Paid"?"#16A34A":"#DC2626"} /></td>
+                    <td style={td}>{isSuperAdmin && <button onClick={()=>onDelete(r.id)} style={{ background:"#FEE2E2", border:"none", borderRadius:6, padding:"3px 8px", color:"#DC2626", cursor:"pointer", fontSize:12 }}>✕</button>}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── INVESTMENTS ──────────────────────────────────────────────────────────────
+function InvestmentsPage({ data, canEdit, currentUser, onAdd, onDelete, fmt, types, users, showToast, isSuperAdmin }) {
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ type:"সঞ্চয়পত্র", owner:currentUser?.name||"", institution:"", principal:"", rate:"", start:today(), maturity:"", status:"Active", certNo:"" });
+
+  const totalPrincipal = data.reduce((s,r)=>s+Number(r.principal),0);
+  const maturingSoon = data.filter(r=>{ const d=daysLeft(r.maturity); return d>=0&&d<=30; });
+
+  const submit = () => {
+    if (!form.institution||!form.principal) { showToast("❌ সব তথ্য পূরণ করুন","error"); return; }
+    onAdd({ ...form, principal:Number(form.principal), rate:Number(form.rate) });
+    setShowForm(false);
+  };
+
+  return (
+    <div>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:10, marginBottom:16 }}>
+        <div>
+          <h2 style={{ margin:0, color:"#1B2A4A", fontSize:20 }}>বিনিয়োগ ব্যবস্থাপনা</h2>
+          <div style={{ fontSize:13, color:"#D97706", marginTop:2 }}>মোট বিনিয়োগ: <strong>{fmt(totalPrincipal)}</strong>
+            {maturingSoon.length>0 && <span style={{ marginLeft:8, background:"#FDE68A", color:"#92400E", borderRadius:6, padding:"1px 8px", fontSize:12 }}>⚠️ {maturingSoon.length}টি শীঘ্রই পরিপক্ব</span>}
+          </div>
+        </div>
+        {canEdit && <button onClick={()=>setShowForm(s=>!s)} style={{ background:"#D97706", color:"#fff", border:"none", borderRadius:10, padding:"9px 18px", fontWeight:700, cursor:"pointer", fontSize:14 }}>+ নতুন বিনিয়োগ</button>}
+      </div>
+
+      {showForm && (
+        <div style={{ background:"#fff", borderRadius:16, padding:"20px", marginBottom:16, boxShadow:"0 2px 12px #0001", border:"1px solid #D9770644" }}>
+          <h3 style={{ margin:"0 0 14px", color:"#D97706", fontSize:16 }}>নতুন বিনিয়োগ যোগ করুন</h3>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(180px,1fr))", gap:10 }}>
+            <Field label="বিনিয়োগের ধরন"><select value={form.type} onChange={e=>setForm(f=>({...f,type:e.target.value}))} style={inp}>{types.map(t=><option key={t}>{t}</option>)}</select></Field>
+            <Field label="মালিক"><select value={form.owner} onChange={e=>setForm(f=>({...f,owner:e.target.value}))} style={inp}>{users.map(u=><option key={u.id}>{u.name}</option>)}</select></Field>
+            <Field label="ব্যাংক/প্রতিষ্ঠান"><input type="text" value={form.institution} onChange={e=>setForm(f=>({...f,institution:e.target.value}))} style={inp} /></Field>
+            <Field label="মূল পরিমাণ (৳)"><input type="number" value={form.principal} onChange={e=>setForm(f=>({...f,principal:e.target.value}))} style={inp} /></Field>
+            <Field label="সুদের হার (%)"><input type="number" value={form.rate} onChange={e=>setForm(f=>({...f,rate:e.target.value}))} style={inp} /></Field>
+            <Field label="শুরুর তারিখ"><input type="date" value={form.start} onChange={e=>setForm(f=>({...f,start:e.target.value}))} style={inp} /></Field>
+            <Field label="পরিপক্বতার তারিখ"><input type="date" value={form.maturity} onChange={e=>setForm(f=>({...f,maturity:e.target.value}))} style={inp} /></Field>
+            <Field label="সনদ নম্বর"><input type="text" value={form.certNo} onChange={e=>setForm(f=>({...f,certNo:e.target.value}))} style={inp} /></Field>
+          </div>
+          <div style={{ display:"flex", gap:8, marginTop:14 }}>
+            <button onClick={submit} style={{ background:"#D97706", color:"#fff", border:"none", borderRadius:8, padding:"9px 20px", fontWeight:700, cursor:"pointer" }}>সংরক্ষণ করুন</button>
+            <button onClick={()=>setShowForm(false)} style={{ background:"#F1F5F9", color:"#475569", border:"none", borderRadius:8, padding:"9px 20px", cursor:"pointer" }}>বাতিল</button>
+          </div>
+        </div>
+      )}
+
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))", gap:14 }}>
+        {data.map(r=>{
+          const dl = daysLeft(r.maturity);
+          const matAmt = Number(r.principal)*(1+Number(r.rate)/100*((new Date(r.maturity)-new Date(r.start))/31536000000));
+          const isUrgent = dl>=0&&dl<=30;
+          return (
+            <div key={r.id} style={{ background:"#fff", borderRadius:16, padding:"18px", boxShadow:"0 1px 6px #0001", borderTop:`3px solid ${isUrgent?"#D97706":"#0D9488"}` }}>
+              <div style={{ display:"flex", justifyContent:"space-between", marginBottom:10 }}>
+                <div>
+                  <div style={{ fontWeight:700, fontSize:15 }}>{r.type}</div>
+                  <div style={{ fontSize:12, color:"#64748B" }}>{r.institution}</div>
+                </div>
+                {isUrgent && <span style={{ background:"#FDE68A", color:"#92400E", borderRadius:8, padding:"2px 8px", fontSize:11, fontWeight:700 }}>⚠️ {dl}দিন বাকি</span>}
+              </div>
+              <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, marginBottom:10 }}>
+                <Stat label="মূল পরিমাণ"   value={fmt(r.principal)} />
+                <Stat label="পরিপক্ব মূল্য" value={fmt(matAmt)} color="#D97706" />
+                <Stat label="সুদের হার"     value={`${r.rate}%`} />
+                <Stat label="পরিপক্বতা"     value={r.maturity} />
+              </div>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+                <span style={{ fontSize:12, color:"#64748B" }}>{r.owner} · {r.certNo}</span>
+                {isSuperAdmin && <button onClick={()=>onDelete(r.id)} style={{ background:"#FEE2E2", border:"none", borderRadius:6, padding:"3px 8px", color:"#DC2626", cursor:"pointer", fontSize:12 }}>✕</button>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ─── FUNDS ────────────────────────────────────────────────────────────────────
+function FundsPage({ data, canEdit, onAdd, onDelete, fmt, names, showToast, isSuperAdmin }) {
+  const [showForm, setShowForm] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [form, setForm] = useState({ name:"শিক্ষা ফান্ড", target:"", current:"", targetDate:"" });
+
+  const submit = () => {
+    if (!form.target) { showToast("❌ লক্ষ্যমাত্রা দিন","error"); return; }
+    onAdd({ ...form, target:Number(form.target), current:Number(form.current) });
+    setShowForm(false);
+  };
+
+  return (
+    <div>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:10, marginBottom:16 }}>
+        <h2 style={{ margin:0, color:"#1B2A4A", fontSize:20 }}>পারিবারিক ফান্ড</h2>
+        {canEdit && <button onClick={()=>setShowForm(s=>!s)} style={{ background:"#7C3AED", color:"#fff", border:"none", borderRadius:10, padding:"9px 18px", fontWeight:700, cursor:"pointer", fontSize:14 }}>+ নতুন ফান্ড</button>}
+      </div>
+
+      {showForm && (
+        <div style={{ background:"#fff", borderRadius:16, padding:"20px", marginBottom:16, boxShadow:"0 2px 12px #0001", border:"1px solid #7C3AED44" }}>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(180px,1fr))", gap:10 }}>
+            <Field label="ফান্ডের নাম"><select value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))} style={inp}>{names.map(n=><option key={n}>{n}</option>)}</select></Field>
+            <Field label="লক্ষ্যমাত্রা (৳)"><input type="number" value={form.target} onChange={e=>setForm(f=>({...f,target:e.target.value}))} style={inp} /></Field>
+            <Field label="বর্তমান পরিমাণ (৳)"><input type="number" value={form.current} onChange={e=>setForm(f=>({...f,current:e.target.value}))} style={inp} /></Field>
+            <Field label="লক্ষ্যমাত্রার তারিখ"><input type="date" value={form.targetDate} onChange={e=>setForm(f=>({...f,targetDate:e.target.value}))} style={inp} /></Field>
+          </div>
+          <div style={{ display:"flex", gap:8, marginTop:14 }}>
+            <button onClick={submit} style={{ background:"#7C3AED", color:"#fff", border:"none", borderRadius:8, padding:"9px 20px", fontWeight:700, cursor:"pointer" }}>সংরক্ষণ করুন</button>
+            <button onClick={()=>setShowForm(false)} style={{ background:"#F1F5F9", color:"#475569", border:"none", borderRadius:8, padding:"9px 20px", cursor:"pointer" }}>বাতিল</button>
+          </div>
+        </div>
+      )}
+
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))", gap:16 }}>
+        {data.map(f=>{
+          const p=pct(f.current,f.target);
+          const remaining=f.target-f.current;
+          const dl=daysLeft(f.targetDate);
+          const monthly=dl>0?remaining/(dl/30):0;
+          return (
+            <div key={f.id} style={{ background:"#fff", borderRadius:20, padding:"22px", boxShadow:"0 2px 10px #0001" }}>
+              <div style={{ display:"flex", justifyContent:"space-between", marginBottom:16 }}>
+                <div>
+                  <div style={{ fontWeight:700, fontSize:16, color:"#1E293B" }}>{f.name}</div>
+                  <div style={{ fontSize:12, color:"#94A3B8", marginTop:2 }}>লক্ষ্য: {fmt(f.target)}</div>
+                </div>
+                <div style={{ width:52, height:52, borderRadius:"50%", background:`conic-gradient(#7C3AED ${p*3.6}deg, #E2E8F0 0deg)`, display:"flex", alignItems:"center", justifyContent:"center" }}>
+                  <div style={{ width:38, height:38, borderRadius:"50%", background:"#fff", display:"flex", alignItems:"center", justifyContent:"center", fontWeight:800, fontSize:12, color:"#7C3AED" }}>{p}%</div>
+                </div>
+              </div>
+              <div style={{ background:"#E2E8F0", borderRadius:8, height:10, marginBottom:12 }}>
+                <div style={{ background:"linear-gradient(90deg,#7C3AED,#A78BFA)", width:`${p}%`, height:"100%", borderRadius:8, transition:"width 1.5s" }} />
+              </div>
+              <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:8 }}>
+                <Stat label="সংগ্রহ"    value={fmt(f.current)} color="#7C3AED" />
+                <Stat label="বাকি"      value={fmt(remaining)} />
+                <Stat label="মাসে দরকার"value={fmt(Math.round(monthly))} color="#D97706" />
+              </div>
+              {isSuperAdmin && <button onClick={()=>onDelete(f.id)} style={{ marginTop:10, background:"#FEE2E2", border:"none", borderRadius:6, padding:"4px 10px", color:"#DC2626", cursor:"pointer", fontSize:12, width:"100%" }}>মুছুন</button>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ─── DOCUMENTS ────────────────────────────────────────────────────────────────
+function DocumentsPage({ data, canEdit, onAdd, onDelete, types, users, showToast, isSuperAdmin }) {
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ name:"", type:"NID", owner:"", docNo:"", expiry:"", authority:"" });
+
+  const submit = () => {
+    if (!form.name||!form.owner) { showToast("❌ সব তথ্য পূরণ করুন","error"); return; }
+    const dl = daysLeft(form.expiry);
+    const status = !form.expiry?"🟢 OK":dl<=0?"🔴 EXPIRED":dl<=30?"🟠 URGENT":dl<=90?"🟡 WARNING":"🟢 OK";
+    onAdd({ ...form, status });
+    setShowForm(false);
+  };
+
+  return (
+    <div>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:10, marginBottom:16 }}>
+        <div>
+          <h2 style={{ margin:0, color:"#1B2A4A", fontSize:20 }}>ডকুমেন্ট ভল্ট</h2>
+          <div style={{ fontSize:13, color:"#64748B", marginTop:2 }}>মোট: {data.length}টি ডকুমেন্ট · {data.filter(d=>d.status!=="🟢 OK").length}টি সতর্কতা</div>
+        </div>
+        {canEdit && <button onClick={()=>setShowForm(s=>!s)} style={{ background:"#1B2A4A", color:"#fff", border:"none", borderRadius:10, padding:"9px 18px", fontWeight:700, cursor:"pointer", fontSize:14 }}>+ নতুন ডকুমেন্ট</button>}
+      </div>
+
+      {showForm && (
+        <div style={{ background:"#fff", borderRadius:16, padding:"20px", marginBottom:16, boxShadow:"0 2px 12px #0001", border:"1px solid #1B2A4A44" }}>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(180px,1fr))", gap:10 }}>
+            <Field label="ডকুমেন্টের নাম"><input type="text" value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))} style={inp} /></Field>
+            <Field label="ধরন"><select value={form.type} onChange={e=>setForm(f=>({...f,type:e.target.value}))} style={inp}>{types.map(t=><option key={t}>{t}</option>)}</select></Field>
+            <Field label="মালিক"><select value={form.owner} onChange={e=>setForm(f=>({...f,owner:e.target.value}))} style={inp}><option value="">বেছে নিন</option>{users.map(u=><option key={u.id}>{u.name}</option>)}</select></Field>
+            <Field label="নম্বর"><input type="text" value={form.docNo} onChange={e=>setForm(f=>({...f,docNo:e.target.value}))} style={inp} /></Field>
+            <Field label="মেয়াদ শেষের তারিখ"><input type="date" value={form.expiry} onChange={e=>setForm(f=>({...f,expiry:e.target.value}))} style={inp} /></Field>
+            <Field label="কর্তৃপক্ষ"><input type="text" value={form.authority} onChange={e=>setForm(f=>({...f,authority:e.target.value}))} style={inp} /></Field>
+          </div>
+          <div style={{ display:"flex", gap:8, marginTop:14 }}>
+            <button onClick={submit} style={{ background:"#1B2A4A", color:"#fff", border:"none", borderRadius:8, padding:"9px 20px", fontWeight:700, cursor:"pointer" }}>সংরক্ষণ করুন</button>
+            <button onClick={()=>setShowForm(false)} style={{ background:"#F1F5F9", color:"#475569", border:"none", borderRadius:8, padding:"9px 20px", cursor:"pointer" }}>বাতিল</button>
+          </div>
+        </div>
+      )}
+
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(260px,1fr))", gap:14 }}>
+        {data.map(d=>{
+          const dl = daysLeft(d.expiry);
+          const bColor = d.status.includes("🔴")?"#FEE2E2":d.status.includes("🟠")?"#FEF3C7":d.status.includes("🟡")?"#FEF9C3":"#F0FDF4";
+          const tColor = d.status.includes("🔴")?"#DC2626":d.status.includes("🟠")?"#D97706":d.status.includes("🟡")?"#CA8A04":"#16A34A";
+          return (
+            <div key={d.id} style={{ background:"#fff", borderRadius:16, padding:"18px", boxShadow:"0 1px 6px #0001", borderLeft:`4px solid ${tColor}` }}>
+              <div style={{ display:"flex", justifyContent:"space-between", marginBottom:10 }}>
+                <div>
+                  <div style={{ fontWeight:700, fontSize:14 }}>{d.name}</div>
+                  <div style={{ fontSize:12, color:"#64748B" }}>{d.type} · {d.owner}</div>
+                </div>
+                <span style={{ background:bColor, color:tColor, borderRadius:8, padding:"3px 10px", fontSize:12, fontWeight:700, height:"fit-content" }}>{d.status}</span>
+              </div>
+              <div style={{ fontSize:13, color:"#475569" }}>নং: {d.docNo}</div>
+              {d.expiry && <div style={{ fontSize:12, color:tColor, fontWeight:600, marginTop:4 }}>মেয়াদ: {d.expiry} {dl>=0?`(${dl} দিন বাকি)`:`(${Math.abs(dl)} দিন আগে শেষ)`}</div>}
+              {isSuperAdmin && <button onClick={()=>onDelete(d.id)} style={{ marginTop:10, background:"#FEE2E2", border:"none", borderRadius:6, padding:"4px 10px", color:"#DC2626", cursor:"pointer", fontSize:12, width:"100%" }}>মুছুন</button>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ─── BORROW & LEND ────────────────────────────────────────────────────────────
+function BorrowLendPage({ borrowed, lent, canEdit, onAddBorrow, onAddLent, fmt, users, showToast }) {
+  const [tab, setTab] = useState("borrow");
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ from:"", to:"", member:"", amount:"", borrowDate:today(), lentDate:today(), dueDate:"", repaid:0, received:0, status:"Active" });
+
+  const totalBorrowed = borrowed.reduce((s,r)=>s+(Number(r.amount)-Number(r.repaid)),0);
+  const totalLent     = lent.reduce((s,r)=>s+(Number(r.amount)-Number(r.received)),0);
+
+  const submit = () => {
+    if (!form.amount) { showToast("❌ পরিমাণ দিন","error"); return; }
+    if (tab==="borrow") onAddBorrow({ from:form.from, member:form.member, amount:Number(form.amount), borrowDate:form.borrowDate, dueDate:form.dueDate, repaid:0, status:"Active" });
+    else onAddLent({ to:form.to, member:form.member, amount:Number(form.amount), lentDate:form.lentDate, dueDate:form.dueDate, received:0, status:"Active" });
+    setShowForm(false);
+  };
+
+  return (
+    <div>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:10, marginBottom:16 }}>
+        <h2 style={{ margin:0, color:"#1B2A4A", fontSize:20 }}>ধার ও পাওনা</h2>
+        {canEdit && <button onClick={()=>setShowForm(s=>!s)} style={{ background:"#475569", color:"#fff", border:"none", borderRadius:10, padding:"9px 18px", fontWeight:700, cursor:"pointer", fontSize:14 }}>+ নতুন এন্ট্রি</button>}
+      </div>
+
+      {/* Summary */}
+      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:16 }}>
+        <div style={{ background:"#FEE2E2", borderRadius:14, padding:"16px", textAlign:"center" }}>
+          <div style={{ fontSize:13, color:"#991B1B", fontWeight:600 }}>আমাদের ধার (বকেয়া)</div>
+          <div style={{ fontSize:22, fontWeight:800, color:"#DC2626", marginTop:4 }}>{fmt(totalBorrowed)}</div>
+        </div>
+        <div style={{ background:"#DCFCE7", borderRadius:14, padding:"16px", textAlign:"center" }}>
+          <div style={{ fontSize:13, color:"#14532D", fontWeight:600 }}>আমাদের পাওনা (বকেয়া)</div>
+          <div style={{ fontSize:22, fontWeight:800, color:"#16A34A", marginTop:4 }}>{fmt(totalLent)}</div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div style={{ display:"flex", gap:8, marginBottom:14 }}>
+        {["borrow","lent"].map(t=>(
+          <button key={t} onClick={()=>setTab(t)}
+            style={{ padding:"7px 18px", borderRadius:20, border:"none", cursor:"pointer", fontWeight:700, fontSize:13, background:tab===t?"#475569":"#fff", color:tab===t?"#fff":"#475569" }}>
+            {t==="borrow"?"⬇️ ধার নেওয়া":"⬆️ ধার দেওয়া"}
+          </button>
+        ))}
+      </div>
+
+      {showForm && (
+        <div style={{ background:"#fff", borderRadius:16, padding:"20px", marginBottom:16, boxShadow:"0 2px 12px #0001", border:"1px solid #47556944" }}>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(180px,1fr))", gap:10 }}>
+            {tab==="borrow"
+              ? <Field label="কার কাছ থেকে"><input type="text" value={form.from} onChange={e=>setForm(f=>({...f,from:e.target.value}))} style={inp} /></Field>
+              : <Field label="কাকে দেওয়া"><input type="text" value={form.to} onChange={e=>setForm(f=>({...f,to:e.target.value}))} style={inp} /></Field>}
+            <Field label="পরিবারের সদস্য"><select value={form.member} onChange={e=>setForm(f=>({...f,member:e.target.value}))} style={inp}>{users.map(u=><option key={u.id}>{u.name}</option>)}</select></Field>
+            <Field label="পরিমাণ (৳)"><input type="number" value={form.amount} onChange={e=>setForm(f=>({...f,amount:e.target.value}))} style={inp} /></Field>
+            <Field label="তারিখ"><input type="date" value={tab==="borrow"?form.borrowDate:form.lentDate} onChange={e=>setForm(f=>({...f,[tab==="borrow"?"borrowDate":"lentDate"]:e.target.value}))} style={inp} /></Field>
+            <Field label="ফেরতের তারিখ"><input type="date" value={form.dueDate} onChange={e=>setForm(f=>({...f,dueDate:e.target.value}))} style={inp} /></Field>
+          </div>
+          <div style={{ display:"flex", gap:8, marginTop:14 }}>
+            <button onClick={submit} style={{ background:"#475569", color:"#fff", border:"none", borderRadius:8, padding:"9px 20px", fontWeight:700, cursor:"pointer" }}>সংরক্ষণ করুন</button>
+            <button onClick={()=>setShowForm(false)} style={{ background:"#F1F5F9", color:"#475569", border:"none", borderRadius:8, padding:"9px 20px", cursor:"pointer" }}>বাতিল</button>
+          </div>
+        </div>
+      )}
+
+      <div style={{ background:"#fff", borderRadius:16, boxShadow:"0 1px 6px #0001", overflow:"hidden" }}>
+        <div style={{ overflowX:"auto" }}>
+          <table style={{ width:"100%", borderCollapse:"collapse", fontSize:13 }}>
+            <thead>
+              <tr style={{ background:"#F8FAFC" }}>
+                {(tab==="borrow"?["কার কাছ থেকে","সদস্য","পরিমাণ","পরিশোধিত","বকেয়া","মেয়াদ","স্ট্যাটাস"]:["কাকে দেওয়া","সদস্য","পরিমাণ","পেয়েছি","বকেয়া","মেয়াদ","স্ট্যাটাস"]).map(h=>(
+                  <th key={h} style={{ padding:"10px 12px", textAlign:"left", fontWeight:700, color:"#475569", borderBottom:"2px solid #E2E8F0", whiteSpace:"nowrap" }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {(tab==="borrow"?borrowed:lent).map((r,i)=>{
+                const outstanding = tab==="borrow" ? Number(r.amount)-Number(r.repaid) : Number(r.amount)-Number(r.received);
+                return (
+                  <tr key={r.id} style={{ background:i%2===0?"#fff":"#F8FAFC" }}>
+                    <td style={{ ...td, fontWeight:600 }}>{tab==="borrow"?r.from:r.to}</td>
+                    <td style={td}>{r.member}</td>
+                    <td style={{ ...td, fontWeight:700 }}>{fmt(r.amount)}</td>
+                    <td style={{ ...td, color:"#16A34A" }}>{fmt(tab==="borrow"?r.repaid:r.received)}</td>
+                    <td style={{ ...td, fontWeight:700, color: r.status==="Overdue"?"#DC2626":"#D97706" }}>{fmt(outstanding)}</td>
+                    <td style={td}>{r.dueDate||"-"}</td>
+                    <td style={td}><Badge text={r.status} color={r.status==="Active"?"#2563EB":r.status==="Overdue"?"#DC2626":r.status==="Repaid"||r.status==="Recovered"?"#16A34A":"#64748B"} /></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── REPORTS ──────────────────────────────────────────────────────────────────
+function ReportsPage({ db, fmt, currentUser }) {
+  const totalIncome  = db.income.reduce((s,r)=>s+Number(r.amount),0);
+  const totalExpense = db.expenses.reduce((s,r)=>s+Number(r.amount),0);
+  const byCat = (arr) => arr.reduce((acc,r)=>{ acc[r.category]=(acc[r.category]||0)+Number(r.amount); return acc; },{});
+  const incByCat = byCat(db.income);
+  const expByCat = byCat(db.expenses);
+  const byMember = db.income.reduce((acc,r)=>{ acc[r.member]=(acc[r.member]||0)+Number(r.amount); return acc; },{});
+  const maxInc = Math.max(...Object.values(incByCat),1);
+  const maxExp = Math.max(...Object.values(expByCat),1);
+  const maxMem = Math.max(...Object.values(byMember),1);
+
+  return (
+    <div>
+      <h2 style={{ margin:"0 0 16px", color:"#1B2A4A", fontSize:20 }}>আর্থিক রিপোর্ট</h2>
+
+      {/* Summary Row */}
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))", gap:12, marginBottom:20 }}>
+        {[
+          { l:"মোট আয়",      v:fmt(totalIncome),                          c:"#16A34A" },
+          { l:"মোট খরচ",     v:fmt(totalExpense),                         c:"#DC2626" },
+          { l:"নিট সঞ্চয়",   v:fmt(totalIncome-totalExpense),             c:"#2563EB" },
+          { l:"সঞ্চয়ের হার", v:`${Math.round((totalIncome-totalExpense)/totalIncome*100)||0}%`, c:"#7C3AED" },
+          { l:"মোট সম্পদ",   v:fmt(db.assets.reduce((s,r)=>s+Number(r.currentValue),0)), c:"#0D9488" },
+          { l:"মোট দেনা",    v:fmt(db.liabilities.reduce((s,r)=>s+(Number(r.principal)-Number(r.paid)),0)), c:"#D97706" },
+        ].map((k,i)=>(
+          <div key={i} style={{ background:"#fff", borderRadius:14, padding:"16px", boxShadow:"0 1px 6px #0001", borderBottom:`3px solid ${k.c}` }}>
+            <div style={{ fontSize:12, color:"#94A3B8", marginBottom:4 }}>{k.l}</div>
+            <div style={{ fontWeight:800, fontSize:18, color:k.c }}>{k.v}</div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))", gap:16 }}>
+        {/* Income by Category */}
+        <Card title="আয়ের ক্যাটাগরি বিশ্লেষণ" color="#16A34A">
+          {Object.entries(incByCat).sort((a,b)=>b[1]-a[1]).map(([cat,amt])=>(
+            <div key={cat} style={{ marginBottom:10 }}>
+              <div style={{ display:"flex", justifyContent:"space-between", fontSize:13, marginBottom:3 }}>
+                <span>{cat}</span><span style={{ fontWeight:700, color:"#16A34A" }}>{fmt(amt)}</span>
+              </div>
+              <div style={{ background:"#E2E8F0", borderRadius:4, height:6 }}>
+                <div style={{ background:"#16A34A", width:`${amt/maxInc*100}%`, height:"100%", borderRadius:4 }} />
+              </div>
+            </div>
+          ))}
+        </Card>
+
+        {/* Expense by Category */}
+        <Card title="খরচের ক্যাটাগরি বিশ্লেষণ" color="#EA580C">
+          {Object.entries(expByCat).sort((a,b)=>b[1]-a[1]).map(([cat,amt])=>(
+            <div key={cat} style={{ marginBottom:10 }}>
+              <div style={{ display:"flex", justifyContent:"space-between", fontSize:13, marginBottom:3 }}>
+                <span>{cat}</span><span style={{ fontWeight:700, color:"#EA580C" }}>{fmt(amt)}</span>
+              </div>
+              <div style={{ background:"#E2E8F0", borderRadius:4, height:6 }}>
+                <div style={{ background:"#EA580C", width:`${amt/maxExp*100}%`, height:"100%", borderRadius:4 }} />
+              </div>
+            </div>
+          ))}
+        </Card>
+
+        {/* Member Contribution */}
+        <Card title="সদস্যভিত্তিক আয়" color="#7C3AED">
+          {Object.entries(byMember).sort((a,b)=>b[1]-a[1]).map(([m,amt])=>(
+            <div key={m} style={{ marginBottom:10 }}>
+              <div style={{ display:"flex", justifyContent:"space-between", fontSize:13, marginBottom:3 }}>
+                <span>{m}</span><span style={{ fontWeight:700, color:"#7C3AED" }}>{fmt(amt)}</span>
+              </div>
+              <div style={{ background:"#E2E8F0", borderRadius:4, height:6 }}>
+                <div style={{ background:"#7C3AED", width:`${amt/maxMem*100}%`, height:"100%", borderRadius:4 }} />
+              </div>
+            </div>
+          ))}
+        </Card>
+
+        {/* Asset Breakdown */}
+        <Card title="সম্পদের বিবরণ" color="#0D9488">
+          {db.assets.map(a=>(
+            <Row key={a.id} label={a.name} sub={a.type} value={fmt(a.currentValue)} color="#0D9488" />
+          ))}
+          <div style={{ borderTop:"1px solid #E2E8F0", marginTop:8, paddingTop:8, display:"flex", justifyContent:"space-between", fontWeight:700 }}>
+            <span>মোট</span>
+            <span style={{ color:"#0D9488" }}>{fmt(db.assets.reduce((s,r)=>s+Number(r.currentValue),0))}</span>
+          </div>
+        </Card>
+
+        {/* Investment Summary */}
+        <Card title="বিনিয়োগের সারসংক্ষেপ" color="#D97706">
+          {db.investments.map(i=>(
+            <Row key={i.id} label={`${i.type} — ${i.institution}`} sub={`${i.rate}% · ${i.maturity}`} value={fmt(i.principal)} color="#D97706" />
+          ))}
+          <div style={{ borderTop:"1px solid #E2E8F0", marginTop:8, paddingTop:8, display:"flex", justifyContent:"space-between", fontWeight:700 }}>
+            <span>মোট</span>
+            <span style={{ color:"#D97706" }}>{fmt(db.investments.reduce((s,r)=>s+Number(r.principal),0))}</span>
+          </div>
+        </Card>
+
+        {/* Net Worth Breakdown */}
+        <Card title="নেট ওয়ার্থ বিশ্লেষণ" color="#1B2A4A">
+          {[
+            ["মোট সম্পদ",    db.assets.reduce((s,r)=>s+Number(r.currentValue),0),    "#0D9488"],
+            ["মোট বিনিয়োগ", db.investments.reduce((s,r)=>s+Number(r.principal),0),   "#D97706"],
+            ["মোট পাওনা",    db.lent.reduce((s,r)=>s+(Number(r.amount)-Number(r.received)),0), "#16A34A"],
+            ["(-)মোট দেনা",  db.liabilities.reduce((s,r)=>s+(Number(r.principal)-Number(r.paid)),0), "#DC2626"],
+            ["(-)মোট ধার",   db.borrowed.reduce((s,r)=>s+(Number(r.amount)-Number(r.repaid)),0), "#EA580C"],
+          ].map(([l,v,c])=>(
+            <div key={l} style={{ display:"flex", justifyContent:"space-between", padding:"6px 0", borderBottom:"1px solid #F1F5F9", fontSize:13 }}>
+              <span style={{ color:"#475569" }}>{l}</span>
+              <span style={{ fontWeight:700, color:c }}>{fmt(v)}</span>
+            </div>
+          ))}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+// ─── AUDIT LOG ────────────────────────────────────────────────────────────────
+function AuditPage({ data }) {
+  return (
+    <div>
+      <h2 style={{ margin:"0 0 16px", color:"#1B2A4A", fontSize:20 }}>অডিট লগ</h2>
+      <div style={{ background:"#fff", borderRadius:16, boxShadow:"0 1px 6px #0001", overflow:"hidden" }}>
+        <div style={{ overflowX:"auto" }}>
+          <table style={{ width:"100%", borderCollapse:"collapse", fontSize:13 }}>
+            <thead>
+              <tr style={{ background:"#1B2A4A" }}>
+                {["সময়","ব্যবহারকারী","কার্যক্রম","শিট","রেকর্ড","নোট"].map(h=>(
+                  <th key={h} style={{ padding:"10px 12px", textAlign:"left", fontWeight:700, color:"#fff", whiteSpace:"nowrap" }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((r,i)=>(
+                <tr key={r.id} style={{ background:i%2===0?"#fff":"#F8FAFC" }}>
+                  <td style={td}>{r.time}</td>
+                  <td style={{ ...td, fontWeight:600 }}>{r.user}</td>
+                  <td style={td}><Badge text={r.action} color={r.action==="ADD"?"#16A34A":r.action==="EDIT"?"#D97706":"#DC2626"} /></td>
+                  <td style={td}>{r.table}</td>
+                  <td style={td}>{r.record}</td>
+                  <td style={{ ...td, color:"#64748B" }}>{r.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── USERS PAGE ───────────────────────────────────────────────────────────────
+function UsersPage({ users }) {
+  return (
+    <div>
+      <h2 style={{ margin:"0 0 16px", color:"#1B2A4A", fontSize:20 }}>ব্যবহারকারী ব্যবস্থাপনা</h2>
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(240px,1fr))", gap:14 }}>
+        {users.map(u=>(
+          <div key={u.id} style={{ background:"#fff", borderRadius:16, padding:"20px", boxShadow:"0 1px 6px #0001", textAlign:"center" }}>
+            <div style={{ width:56, height:56, borderRadius:"50%", background:`hsl(${u.id*47},60%,50%)`, display:"flex", alignItems:"center", justifyContent:"center", color:"#fff", fontWeight:800, fontSize:18, margin:"0 auto 12px" }}>{u.avatar}</div>
+            <div style={{ fontWeight:700, fontSize:15, color:"#1E293B", marginBottom:4 }}>{u.name}</div>
+            <div style={{ fontSize:12, color:"#64748B", marginBottom:8 }}>{u.relation}</div>
+            <span style={{ background:u.role==="Super Admin"?"#FEF3C7":u.role==="Admin"?"#DBEAFE":"#F0FDF4", color:u.role==="Super Admin"?"#92400E":u.role==="Admin"?"#1D4ED8":"#14532D", borderRadius:8, padding:"3px 10px", fontSize:12, fontWeight:700 }}>{u.role}</span>
+            <div style={{ fontSize:11, color:"#94A3B8", marginTop:8 }}>{u.email}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── ACCESS DENIED ────────────────────────────────────────────────────────────
+function AccessDenied() {
+  return <div style={{ textAlign:"center", padding:"60px 20px", color:"#94A3B8" }}><div style={{ fontSize:48, marginBottom:12 }}>🔒</div><div style={{ fontSize:16, fontWeight:600 }}>এই পেজে প্রবেশাধিকার নেই</div></div>;
+}
+
+// ─── SHARED COMPONENTS ────────────────────────────────────────────────────────
+function Card({ title, color, children }) {
+  return (
+    <div style={{ background:"#fff", borderRadius:16, padding:"20px", boxShadow:"0 1px 6px #0001" }}>
+      <h3 style={{ margin:"0 0 14px", fontSize:15, color:"#1E293B", borderLeft:`3px solid ${color}`, paddingLeft:10 }}>{title}</h3>
+      {children}
+    </div>
+  );
+}
+
+function Row({ label, sub, value, color }) {
+  return (
+    <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"6px 0", borderBottom:"1px solid #F1F5F9" }}>
+      <div>
+        <div style={{ fontSize:13, fontWeight:600, color:"#1E293B" }}>{label}</div>
+        {sub && <div style={{ fontSize:11, color:"#94A3B8" }}>{sub}</div>}
+      </div>
+      <span style={{ fontWeight:700, color, fontSize:13 }}>{value}</span>
+    </div>
+  );
+}
+
+function Stat({ label, value, color="#475569" }) {
+  return (
+    <div style={{ background:"#F8FAFC", borderRadius:8, padding:"8px 10px" }}>
+      <div style={{ fontSize:10, color:"#94A3B8", marginBottom:2 }}>{label}</div>
+      <div style={{ fontWeight:700, color, fontSize:13 }}>{value}</div>
+    </div>
+  );
+}
+
+function Badge({ text, color }) {
+  return <span style={{ background:color+"22", color, borderRadius:6, padding:"2px 8px", fontSize:11, fontWeight:700, whiteSpace:"nowrap" }}>{text}</span>;
+}
+
+function Field({ label, children }) {
+  return (
+    <div>
+      <label style={{ display:"block", fontSize:12, fontWeight:600, color:"#475569", marginBottom:4 }}>{label}</label>
+      {children}
+    </div>
+  );
+}
+
+const inp = { width:"100%", padding:"8px 10px", border:"1px solid #E2E8F0", borderRadius:8, fontSize:13, color:"#1E293B", background:"#F8FAFC", boxSizing:"border-box", outline:"none" };
+const td  = { padding:"10px 12px", color:"#1E293B", verticalAlign:"middle", borderBottom:"1px solid #F1F5F9" };
+
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    React.createElement(FamilyERP)
+  );
+  </script>
+</body>
 </html>

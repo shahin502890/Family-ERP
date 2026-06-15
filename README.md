@@ -1,2 +1,2 @@
 # Family ERP — Shahin পরিবার
-পারিবারিক আর্থিক ব্যবস্থাপনা সিস্টেম
+Static single-file React app. No build required.
