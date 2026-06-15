@@ -2,7 +2,6 @@
   "name": "family-erp",
   "private": true,
   "version": "1.0.0",
-  "description": "Shahin Family ERP System",
   "type": "module",
   "scripts": {
     "dev": "vite",
